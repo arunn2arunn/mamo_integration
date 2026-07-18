@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Payment failed</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(160deg, #b3261e 0%, #4a0e0a 100%); padding: 20px;
+    }
+    .receipt {
+      background: #fff; border-radius: 16px; padding: 36px 32px;
+      max-width: 440px; width: 100%; box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+    .badge {
+      width: 72px; height: 72px; border-radius: 50%; background: #fdeceb;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; margin: 0 auto 16px;
+    }
+    h1 { font-size: 1.3rem; color: #1c2333; margin-bottom: 6px; }
+    .sub { color: #5b6478; font-size: 0.9rem; margin-bottom: 24px; }
+    .details { text-align: left; border-top: 1px dashed #d9dde7; padding-top: 18px; }
+    .row { display: flex; justify-content: space-between; gap: 12px;
+           font-size: 0.85rem; padding: 7px 0; }
+    .row .k { color: #5b6478; white-space: nowrap; }
+    .row .v { color: #b3261e; font-weight: 600; word-break: break-all; text-align: right; }
+    .hint {
+      background: #fff7e6; border-radius: 10px; padding: 12px 14px;
+      font-size: 0.82rem; color: #6b5316; text-align: left; margin-top: 18px;
+    }
+    a.back {
+      display: inline-block; margin-top: 22px; background: #1c2333; color: #fff;
+      text-decoration: none; padding: 11px 22px; border-radius: 8px;
+      font-size: 0.9rem; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="receipt">
+    <div class="badge">❌</div>
+    <h1>Payment failed</h1>
+    <p class="sub">Mamo could not complete this charge. Details from the redirect:</p>
+    <div class="details" id="details"></div>
+    <div class="hint">💡 Common reasons: card declined by the issuing bank, failed 3DS
+      verification, or (in this sandbox) the decline test card 4567 3613 2598 1788
+      doing exactly its job. The exact decline reason is visible on the transaction
+      in the merchant dashboard — the redirect only carries the status.</div>
+    <a class="back" href="/">← Try again</a>
+  </div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const labels = {
+      chargeUID: "Charge ID", transactionId: "Transaction ID",
+      paymentLinkId: "Payment link", status: "Status", createdAt: "Attempted at",
+    };
+    const box = document.getElementById("details");
+    let shown = 0;
+    for (const [key, value] of params.entries()) {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML = "<span class='k'>" + (labels[key] || key) +
+                      "</span><span class='v'></span>";
+      row.querySelector(".v").textContent = value;
+      box.appendChild(row);
+      shown++;
+    }
+    if (!shown) box.innerHTML =
+      "<div class='row'><span class='k'>No payment parameters in the URL" +
+      " — this page was opened directly.</span></div>";
+  </script>
+</body>
+</html>

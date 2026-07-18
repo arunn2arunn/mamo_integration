@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Mamo Demo Shop</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://assets.mamopay.com/stable/checkout-inline-2.0.0.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      background: #f5f7fc;
+      padding: 48px 16px;
+      color: #1c2333;
+    }
+    .shop { max-width: 620px; margin: 0 auto; }
+    .brand { text-align: center; margin-bottom: 34px; }
+    .brand h1 { font-size: 1.5rem; letter-spacing: 0.3px; color: #14213d; }
+    .brand p { color: #7a8299; font-size: 0.88rem; margin-top: 6px; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e6e9f2;
+      border-radius: 14px;
+      box-shadow: 0 4px 18px rgba(20, 33, 61, 0.06);
+      padding: 26px;
+      margin-bottom: 20px;
+    }
+    .card h2 { font-size: 1.02rem; margin-bottom: 2px; color: #14213d; }
+    .price { font-size: 1.55rem; font-weight: 700; margin: 8px 0 2px; color: #1f50ff; }
+    .price small { font-size: 0.85rem; font-weight: 400; color: #7a8299; }
+    .desc { color: #7a8299; font-size: 0.87rem; margin-bottom: 16px; }
+    button {
+      background: #1f50ff; color: #fff; border: 0; border-radius: 9px;
+      padding: 12px 24px; font-size: 0.93rem; font-weight: 600; cursor: pointer;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+    button:hover { background: #1740d6; }
+    button:active { transform: scale(0.98); }
+    button:disabled { background: #b9c6f5; cursor: wait; }
+    .note { font-size: 0.8rem; color: #7a8299; margin-top: 12px; }
+    .note.err { color: #c0392b; }
+    .note a { color: #1f50ff; word-break: break-all; }
+    #mamo-checkout-element { margin-top: 18px; }
+    #mamo-checkout-element iframe {
+      width: 100%; min-height: 640px; border: 0;
+      border-radius: 10px;
+    }
+    .foot { text-align: center; color: #a3aabe; font-size: 0.78rem; margin-top: 26px; }
+  </style>
+</head>
+<body>
+  <div class="shop">
+    <div class="brand">
+      <h1>🛍️ Demo Shop</h1>
+      <p>Powered by Mamo · sandbox environment · test cards only</p>
+    </div>
+
+    <div class="card">
+      <h2>One-time purchase</h2>
+      <div class="price">AED 25.00</div>
+      <p class="desc">Checkout happens right here on the page — no redirect.</p>
+      <button id="pay-btn">Pay AED 25</button>
+      <p id="pay-note" class="note"></p>
+      <div id="mamo-checkout-element"></div>
+    </div>
+
+    <div class="card">
+      <h2>Pro Plan subscription</h2>
+      <div class="price">AED 49 <small>/ month</small></div>
+      <p class="desc">Opens Mamo's secure subscribe page in a new tab.</p>
+      <button id="sub-btn">Subscribe</button>
+      <p id="sub-note" class="note"></p>
+    </div>
+
+    <div class="foot">Demo integration for the Mamo technical support exercise</div>
+  </div>
+
+  <script>
+    // Activity narration now goes to the browser console (F12 / Inspect)
+    function log(msg) { console.log("[shop] " + msg); }
+
+    document.getElementById("pay-btn").onclick = async (e) => {
+      const note = document.getElementById("pay-note");
+      e.target.disabled = true;
+      note.className = "note";
+      note.textContent = "Preparing secure checkout…";
+      log("Asking server to create an inline payment link...");
+      try {
+        const res = await fetch("/api/create-inline-payment", { method: "POST" });
+        const data = await res.json();
+        if (!data.payment_url) throw new Error(JSON.stringify(data));
+        log("Mamo created link " + data.id + " - embedding iframe");
+        note.textContent = "";
+        new MamoPay().addIframeToWebsite("mamo-checkout-element", data.payment_url);
+      } catch (err) {
+        log("Failed: " + err.message);
+        note.className = "note err";
+        note.textContent = "Could not start checkout — see browser console for details.";
+        e.target.disabled = false;
+      }
+    };
+
+    document.getElementById("sub-btn").onclick = async (e) => {
+      const note = document.getElementById("sub-note");
+      e.target.disabled = true;
+      note.className = "note";
+      note.textContent = "Creating your subscription…";
+      // Open the tab immediately (inside the click) so popup blockers allow it
+      const tab = window.open("about:blank", "_blank");
+      log("Asking server to create the Pro Plan subscription link...");
+      try {
+        const res = await fetch("/api/create-subscription", { method: "POST" });
+        const data = await res.json();
+        if (!data.payment_url) throw new Error(JSON.stringify(data));
+        log("Mamo created subscription link " + data.id);
+        if (tab) {
+          tab.location = data.payment_url;
+          note.innerHTML = "Subscribe page opened in a new tab. " +
+            "<a href='" + data.payment_url + "' target='_blank' rel='noopener'>Reopen</a>";
+        } else {
+          note.innerHTML = "Popup blocked — " +
+            "<a href='" + data.payment_url + "' target='_blank' rel='noopener'>open the subscribe page</a>";
+        }
+      } catch (err) {
+        if (tab) tab.close();
+        log("Failed: " + err.message);
+        note.className = "note err";
+        note.textContent = "Could not create subscription — see browser console for details.";
+      } finally {
+        e.target.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
